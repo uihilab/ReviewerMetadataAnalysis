@@ -36,3 +36,11 @@ Zip file containing the outputs of the tagging script that used Qwen3.6-35B-A3B.
   }
  }
 ```
+
+## Acknowledgements
+
+The EGU Review meta-analysis was done at the Hydroinformatics Lab at Tulane University.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
