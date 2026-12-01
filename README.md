@@ -269,12 +269,12 @@ According to the model's classification (details and validation are in the paper
 
 If you use this code or the tagged dataset, please cite the paper and this repository.
 
-Lele, H., Mitta, D., Sermet, Y., & Demir, I. (2026). *Form Over content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences.* [Manuscript in preparation]
+Lele, H., Mitta, D., Sermet, Y., & Demir, I. (2026). *Form Over Content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences.* [Manuscript in preparation]
 
 ```bibtex
 @misc{lele2026formovercontent,
   author = {Lele, Harshal and Mitta, Deepika and Sermet, Yusuf and Demir, Ibrahim},
-  title  = {Form Over content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences},
+  title  = {Form Over Content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences},
   year   = {2026},
   note   = {Manuscript in preparation. Code and data: https://github.com/uihilab/ReviewerMetadataAnalysis},
   url    = {https://github.com/uihilab/ReviewerMetadataAnalysis}
