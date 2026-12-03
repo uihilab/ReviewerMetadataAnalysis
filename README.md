@@ -284,7 +284,7 @@ According to the model's classification (details and validation are in the paper
 
 If you use this code or the tagged dataset, please cite the paper and this repository.
 
-Lele, H., Mitta, D., Sermet, Y., & Demir, I. (2026). *Form Over Content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences.* [Manuscript in preparation]
+Lele, H., Mitta, D., Sermet, Y., & Demir, I. (2026). *A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences.* [Manuscript in preparation]
 
 ```bibtex
 @misc{lele2026formovercontent,
