@@ -302,6 +302,8 @@ Please also credit the sources of the underlying data (EGUsphere / Copernicus Pu
 
 The EGU review meta-analysis was carried out at the Hydroinformatics Lab at Tulane University. The author responses analysed here are published by EGUsphere (European Geosciences Union / Copernicus Publications).
 
+This research was supported by the U.S. Department of the Interior (DOI)-U.S. Geological Survey (USGS) under Award No. G25AP00137. The statements, findings, conclusions, and recommendations are those of the author(s) and do not necessarily reflect the views of the U.S. Geological Survey.
+
 ## Contact
 
 Harshal Lele, ByWater Institute, Tulane University.  
