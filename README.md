@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-This repository contains the code and the tagged dataset behind a large-scale analysis of what peer reviewers ask authors to change, and how authors answer, in the geosciences. We take the author responses published with EGUsphere preprints (2022–2024), extract every reviewer comment together with the authors' reply, and tag each comment–reply pair with a language model. The work was done at the [Hydroinformatics Lab](https://github.com/uihilab) at Tulane University.
+This repository contains the code and the tagged dataset behind a large-scale analysis of what peer reviewers ask authors to change, and how authors answer, in the geosciences. We take the author responses published with EGUsphere preprints (2022–2024), extract every reviewer comment together with the authors' reply, and tag each comment–reply pair with a language model. The work was done at the [Hydroinformatics Lab](https://hydroinformatics.tulane.edu/) at Tulane University.
 
 > This repository holds code and the tagged pairs. The author-response PDFs are not included; the conversion script downloads them from EGUsphere.
 
