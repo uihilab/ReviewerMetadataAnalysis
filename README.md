@@ -289,7 +289,7 @@ Lele, H., Mitta, D., Sermet, Y., & Demir, I. (2026). *Form Over Content: A Large
 ```bibtex
 @misc{lele2026formovercontent,
   author = {Lele, Harshal and Mitta, Deepika and Sermet, Yusuf and Demir, Ibrahim},
-  title  = {Form Over Content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences},
+  title  = {A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences},
   year   = {2026},
   note   = {Manuscript in preparation. Code and data: https://github.com/uihilab/ReviewerMetadataAnalysis},
   url    = {https://github.com/uihilab/ReviewerMetadataAnalysis}
