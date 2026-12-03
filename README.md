@@ -1,4 +1,4 @@
-# Form Over Content: A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences
+# A Large-Scale Computational Analysis of Peer Review Patterns in the Geosciences
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -15,7 +15,7 @@ Peer review is the main quality filter in science, yet large-scale evidence on t
 The pipeline has three stages:
 
 1. **Conversion.** Author-response PDFs are converted to Markdown with [MinerU](https://github.com/opendatalab/MinerU).
-2. **Extraction.** Reviewer comments and author replies are extracted with the Anthropic Citations API. Every extracted comment and reply is a verbatim passage of the source text (copied by the API from the document, not written by the model), so no analysed text can be invented or altered.
+2. **Extraction.** Reviewer comments and author replies are extracted with the Anthropic Citations API. Every extracted comment and reply is a verbatim passage of the source text (copied by the API from the document, not written by the model), so no analysed text can be invented or altered. The script `build_final_pairs.py` then turns the JSONL results of the API into regular JSON files, one per author response.
 3. **Tagging.** Every comment–reply pair is tagged with a language model served through an OpenAI-compatible API (Qwen3.6-35B-A3B for the paper): the topic and nature of the comment, the actions it requests, how specific and actionable it is, and the authors' reply stance.
 
 ## Key Research Questions
@@ -139,12 +139,16 @@ The file name `egusphere-<year>-<number>-AR<k>` identifies the preprint and the 
 ├── tagged-comment-reply-pairs.zip
 ├── input_dataset/
 │   └── authors_response_file_list.csv
+├── requirements.txt
 ├── mineru_conversion/
 │   └── convert_pdfs.py
 ├── pair_extraction/
-│   └── extract_pairs.py
+│   ├── extract_pairs.py
+│   ├── build_final_pairs.py
+│   └── .env.example
 └── comment_reply_tagging/
-    └── tag_pairs.py
+    ├── tag_pairs.py
+    └── .env.example
 ```
 
 | File | What it does |
@@ -152,6 +156,7 @@ The file name `egusphere-<year>-<number>-AR<k>` identifies the preprint and the 
 | `input_dataset/authors_response_file_list.csv` | The list of author-response files analysed (file name, EGUsphere page, manuscript title, PDF URL). |
 | `mineru_conversion/convert_pdfs.py` | Downloads each listed author-response PDF from EGUsphere and converts it to Markdown with MinerU. The PDF is written to a temporary folder only while it is parsed and deleted straight after. Also saves MinerU's "middle JSON" (page, position and type of each block) and a conversion log. |
 | `pair_extraction/extract_pairs.py` | Splits each Markdown file into blocks (paragraphs, list items, table cells and so on) and extracts comment–reply pairs with the Anthropic Citations API and the Message Batches API. The text of each comment and reply is taken from the citations, not from the model's own words. Writes per-file pair files, quality reports and a cost report. |
+| `pair_extraction/build_final_pairs.py` | Turns the JSONL results of an extraction run into regular JSON files, one per author response (`comment_reply_tagging/comment-reply-pairs/<name>.json`). |
 | `comment_reply_tagging/tag_pairs.py` | Tags comment–reply pairs with any model served on an OpenAI-compatible API (OpenAI, vLLM, LM Studio, Ollama and others). Output is validated against a strict JSON schema and invalid records are re-requested. |
 | `tagged-comment-reply-pairs.zip` | The tagged pairs used in the paper (see [Tagged pairs](#tagged-pairs)). |
 
@@ -165,12 +170,15 @@ The scripts are plain Python scripts. Use Python 3.9 or newer and install the pa
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 
+pip install -r requirements.txt     # all stages
+
+# or only what a stage needs:
 pip install mineru tqdm                                # stage 1: conversion
 pip install anthropic python-dotenv markdown-it-py     # stage 2: extraction
 pip install openai jsonschema python-dotenv tqdm       # stage 3: tagging
 ```
 
-Credentials are read from a `.env` file placed **next to the script that uses it**. Never commit these files.
+Credentials are read from a `.env` file placed **next to the script that uses it**. Copy the `.env.example` next to each script to `.env` and fill it in. Never commit `.env` files.
 
 | Stage | File | Variables |
 |---|---|---|
@@ -187,7 +195,7 @@ Run all commands from the repository root. Each script writes its results next t
 | Stage | Script | Input | Output |
 |---|---|---|---|
 | 1 | `mineru_conversion/convert_pdfs.py` | `input_dataset/authors_response_file_list.csv` | `mineru_conversion/markdown/<name>.md`, `middle_json/<name>.json`, `conversion_log.csv`, `conversion.log` |
-| 2 | `pair_extraction/extract_pairs.py` | `mineru_conversion/markdown/` | `pair_extraction/runs/<run id>/` |
+| 2 | `pair_extraction/extract_pairs.py`, then `pair_extraction/build_final_pairs.py` | `mineru_conversion/markdown/` | `pair_extraction/runs/<run id>/`, then `comment_reply_tagging/comment-reply-pairs/<name>.json` |
 | 3 | `comment_reply_tagging/tag_pairs.py` | `comment_reply_tagging/comment-reply-pairs/<name>.json` | `comment_reply_tagging/tagged-pairs/<name>.json` and logs |
 
 ### 1. Convert the PDFs to Markdown
@@ -221,6 +229,13 @@ Each run gets its own folder `pair_extraction/runs/<run id>/` with `config.json`
 | `--rerun-failed RUN_DIR` | Re-run only the chunks that fail the quality gate (failed request, truncated output, unparsed lines, too many uncited pairs). |
 | `--rerun-full RUN_DIR` | Re-run every file of an earlier run with the current prompt and settings. |
 | `--model MODEL` | Model to use (default `claude-haiku-5-5`, the model used in the paper). |
+
+Then convert the results into regular JSON files for the tagging stage:
+
+```bash
+python pair_extraction/build_final_pairs.py                 # newest run folder ending in _all
+python pair_extraction/build_final_pairs.py RUN_DIR         # a specific run
+```
 
 The cost report is computed from the token counts returned by the API and the `PRICES` table in the script; check it against the current pricing page.
 
