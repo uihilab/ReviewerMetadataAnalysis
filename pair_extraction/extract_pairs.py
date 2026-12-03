@@ -63,7 +63,7 @@ from dotenv import load_dotenv
 from markdown_it import MarkdownIt
 
 HERE = Path(__file__).parent
-MARKDOWN_DIR = HERE.parent / "markdown"
+MARKDOWN_DIR = HERE.parent / "mineru_conversion" / "markdown"
 RUNS_DIR = HERE / "runs"
 
 DEFAULT_MODEL = "claude-haiku-5-5"

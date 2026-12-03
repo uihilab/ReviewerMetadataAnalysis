@@ -1,5 +1,5 @@
 """
-Tags the comment/reply pairs of comment-reply-pairs/<file>.json with an OpenAI-compatible chat API (OpenAI, vLLM, LM Studio, Ollama, ...).
+Tags the comment/reply pairs of comment_reply_tagging/comment-reply-pairs/<file>.json with an OpenAI-compatible chat API (OpenAI, vLLM, LM Studio, Ollama, ...).
 
 The pairs of a file are sent in windows of at most PAIRS_PER_REQUEST pairs and about WINDOW_MAX_CHARS characters, in document order, each
 window preceded by CONTEXT_PAIRS earlier pairs shown as context only (so replies such as "see above" can be understood). The pairs to tag
@@ -17,7 +17,7 @@ Modes (exactly one): --all | --file NAME | --random N | --part K/N. Files whose 
 --part K/N splits the sorted list of pair files into N consecutive slices of (nearly) equal file count and runs the K-th, so that
 --part 1/2 on one computer and --part 2/2 on another tag every file once; copy the two tagged-pairs folders together afterwards.
 
-Writes to comment-reply-tagging/tagged-pairs/<file>.json (array of {"comment", "reply", "tags"}; "tags" is null for a pair that could not
+Writes to comment_reply_tagging/tagged-pairs/<file>.json (array of {"comment", "reply", "tags"}; "tags" is null for a pair that could not
 be tagged), tagged-pairs/tagging_log.csv (one row per file: pairs, characters, requests, retries, failed pairs, tokens, seconds) and
 tagged-pairs/request_log.csv (one row per request: pairs, input characters, tokens, seconds, generation speed). At the end of a run it
 prints a performance summary (wall time, seconds per request, tokens per second, pairs per minute) and projects the time the whole dataset
@@ -26,10 +26,10 @@ would take with the same settings from the characters and pairs processed, so a 
 Everything it prints is also appended to tagged-pairs/tagging.log (start settings, one line per finished file with elapsed time and an ETA,
 request errors, the summary, and the traceback if the run crashes), and the progress bar is only shown in an interactive terminal, so it can
 run in the background:
-  nohup python mineru_conversion/comment-reply-tagging/tag_pairs.py --part 1/2 > /dev/null 2>&1 &
-  tail -f mineru_conversion/comment-reply-tagging/tagged-pairs/tagging.log
+  nohup python comment_reply_tagging/tag_pairs.py --part 1/2 > /dev/null 2>&1 &
+  tail -f comment_reply_tagging/tagged-pairs/tagging.log
 
-Run: python comment-reply-tagging/tag_pairs.py --random 5 --base-url http://localhost:1234/v1
+Run: python comment_reply_tagging/tag_pairs.py --random 5 --base-url http://localhost:1234/v1
 """
 
 import argparse

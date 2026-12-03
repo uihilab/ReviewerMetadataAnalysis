@@ -1,8 +1,7 @@
 """
-Converts the author-response PDFs of every file in cleaned_inputs/cleaned_inputs.csv to Markdown with MinerU.
+Converts the author-response PDFs listed in input_dataset/authors_response_file_list.csv to Markdown with MinerU.
 
-Each PDF is downloaded from the URL in doi_mapping/link_cache.json (the next few downloads run while the current file is
-parsed). MinerU's parser reads from a path, so the PDF is written to a temporary folder only while it is parsed and deleted
+Each PDF is downloaded from the URL in the file list (the next few downloads run while the current file is parsed). MinerU's parser reads from a path, so the PDF is written to a temporary folder only while it is parsed and deleted
 straight after. The parse result is saved as Markdown and as MinerU's "middle JSON" (page, position and type of every block).
 
 With no arguments it converts every listed file; file names given on the command line (egusphere-2023-84-AR1, or the full
@@ -17,12 +16,12 @@ Run: python mineru_conversion/convert_pdfs.py [file name ...]
 """
 
 import csv
-import json
 import logging
 import re
 import sys
 import tempfile
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -31,11 +30,8 @@ from tqdm import tqdm
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "doi_mapping"))
-import check_links  # noqa: E402
 
-FILE_LIST = ROOT / "cleaned_inputs" / "cleaned_inputs.csv"
-LINK_CACHE = ROOT / "doi_mapping" / "link_cache.json"
+FILE_LIST = ROOT / "input_dataset" / "authors_response_file_list.csv"
 MARKDOWN_DIR = HERE / "markdown"
 JSON_DIR = HERE / "middle_json"
 LOG_CSV = HERE / "conversion_log.csv"
@@ -45,6 +41,8 @@ LOG_FIELDS = ["file", "status", "pages", "seconds", "markdown_chars", "error"]
 TIER = "advanced"
 OCR_MODE = "auto"
 DOWNLOAD_WORKERS = 3
+DOWNLOAD_TRIES = 3
+DOWNLOAD_TIMEOUT = 120
 PREFETCH_FILES = 6
 MAX_PDF_BYTES = 150_000_000
 
@@ -60,9 +58,10 @@ class TqdmHandler(logging.StreamHandler):
 
 
 def listed_files():
-    """Return the sorted file names in cleaned_inputs.csv, ignoring blank rows."""
+    """Return {file name: PDF URL} from the file list, sorted by file name and ignoring blank rows."""
     with open(FILE_LIST, encoding="utf-8-sig", newline="") as f:
-        return sorted({row["filename"].strip() for row in csv.DictReader(f) if row["filename"].strip()})
+        rows = {row["filename"].strip(): row["author_response_url"].strip() for row in csv.DictReader(f) if row["filename"].strip()}
+    return dict(sorted(rows.items()))
 
 
 def output_stem(filename):
@@ -78,20 +77,22 @@ def resolve_requested(args, files):
         if name in listed:
             requested.append(name)
         else:
-            logger.warning(f"'{arg}' is not in cleaned_inputs.csv, skipping it")
+            logger.warning(f"'{arg}' is not in the file list, skipping it")
     return requested
 
 
-def download(filename, info):
-    """Download one PDF into memory, checking its size against the link cache; return (filename, bytes or None, error)."""
-    if info["size"] > MAX_PDF_BYTES:
-        return filename, None, f"PDF larger than {MAX_PDF_BYTES} bytes"
-    status, _, body, error = check_links.request(info["url"])
-    if status != 200:
-        return filename, None, error or f"HTTP {status}"
-    if len(body) != info["size"]:
-        return filename, None, f"size mismatch: got {len(body)}, expected {info['size']}"
-    return filename, body, ""
+def download(filename, url):
+    """Download one PDF into memory (a few tries); return (filename, bytes or None, error)."""
+    error = ""
+    for _ in range(DOWNLOAD_TRIES):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=DOWNLOAD_TIMEOUT) as response:
+                body = response.read(MAX_PDF_BYTES + 1)
+            return (filename, body, "") if len(body) <= MAX_PDF_BYTES else (filename, None, f"PDF larger than {MAX_PDF_BYTES} bytes")
+        except Exception as e:
+            error = f"{type(e).__name__}: {e}"
+            time.sleep(2)
+    return filename, None, error
 
 
 def log_row(filename, status, pages="", seconds="", chars="", error=""):
@@ -132,23 +133,20 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                         handlers=[logging.FileHandler(LOG_FILE, encoding="utf-8"), TqdmHandler()])
 
-    cache = json.loads(LINK_CACHE.read_text(encoding="utf-8"))
-    files = listed_files()
+    urls = listed_files()
     named = len(sys.argv) > 1
-    selected = resolve_requested(sys.argv[1:], files) if named else files
-    missing = [n for n in selected if cache.get(n, {}).get("status") != 200]
-    append_log([log_row(n, "no_pdf", error="no downloadable PDF in link cache") for n in missing])
-    todo = [n for n in selected if n not in set(missing) and (named or not (MARKDOWN_DIR / f"{output_stem(n)}.md").exists())]
-    logger.info(f"{len(selected)} files selected, {len(missing)} without a PDF, {len(todo)} to convert")
+    selected = resolve_requested(sys.argv[1:], list(urls)) if named else list(urls)
+    todo = [n for n in selected if named or not (MARKDOWN_DIR / f"{output_stem(n)}.md").exists()]
+    logger.info(f"{len(selected)} files selected, {len(todo)} to convert")
 
     pages_done, failures = 0, 0
     with ThreadPoolExecutor(DOWNLOAD_WORKERS) as pool, tqdm(total=len(todo), unit="file", dynamic_ncols=True) as bar:
-        pending = [pool.submit(download, n, cache[n]) for n in todo[:PREFETCH_FILES]]
+        pending = [pool.submit(download, n, urls[n]) for n in todo[:PREFETCH_FILES]]
         for k, name in enumerate(todo):
             bar.set_description(name.removesuffix("_file.txt"))
             _, data, error = pending.pop(0).result()
             if k + PREFETCH_FILES < len(todo):
-                pending.append(pool.submit(download, todo[k + PREFETCH_FILES], cache[todo[k + PREFETCH_FILES]]))
+                pending.append(pool.submit(download, todo[k + PREFETCH_FILES], urls[todo[k + PREFETCH_FILES]]))
             row = convert(name, data) if data is not None else log_row(name, "download_failed", error=error)
             append_log([row])
             pages_done += row["pages"] or 0
